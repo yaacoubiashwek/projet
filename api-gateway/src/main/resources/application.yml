@@ -1,0 +1,44 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # "iss" claim expected in tokens (the URL clients use to reach Keycloak).
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/smartcampus}
+          # Where the gateway downloads Keycloak's public keys (inside Docker: http://keycloak:8080/...).
+          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8180/realms/smartcampus/protocol/openid-connect/certs}
+  cloud:
+    gateway:
+      routes:
+        - id: residence-service
+          # lb:// = resolve the instances through Eureka and load-balance between them.
+          uri: lb://residence-service
+          predicates:
+            - Path=/api/residence/**
+      globalcors:
+        cors-configurations:
+          '[/**]':
+            allowed-origins: "*"
+            allowed-methods: "*"
+            allowed-headers: "*"
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
+  instance:
+    prefer-ip-address: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,gateway
+  endpoint:
+    health:
+      show-details: always

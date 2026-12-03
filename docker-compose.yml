@@ -1,0 +1,115 @@
+# SmartCampus - Residence module: full stack
+#   docker compose up --build
+# Passwords below are local development values only.
+
+services:
+
+  mysql:
+    image: mysql:8.4
+    container_name: sc-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: residence_db
+    ports:
+      - "3307:3306"            # 3307 on the host to avoid clashing with a local MySQL
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      # 127.0.0.1 forces a TCP connection: during first-time init MySQL runs a temporary server
+      # without networking that answers "localhost" (socket) pings but not real clients.
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-proot"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 20s
+
+  rabbitmq:
+    image: rabbitmq:3.13-management
+    container_name: sc-rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"          # management UI: http://localhost:15672 (guest / guest)
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0
+    container_name: sc-keycloak
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      # Tokens are always issued for this public URL, even when Keycloak is reached as keycloak:8080
+      # from inside the Docker network, so the "iss" claim matches what the services expect.
+      KC_HOSTNAME: http://localhost:8180
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_HEALTH_ENABLED: "true"
+    ports:
+      - "8180:8080"            # admin console: http://localhost:8180 (admin / admin)
+    volumes:
+      - ./keycloak/realm-smartcampus.json:/opt/keycloak/data/import/realm-smartcampus.json:ro
+
+  eureka-server:
+    build: ./eureka-server
+    container_name: sc-eureka
+    ports:
+      - "8761:8761"            # dashboard: http://localhost:8761
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/localhost/8761'"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  residence-service:
+    build: ./residence-service
+    container_name: sc-residence
+    restart: on-failure
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_PASSWORD: root
+      RABBITMQ_HOST: rabbitmq
+      EUREKA_URL: http://eureka-server:8761/eureka/
+      KEYCLOAK_ISSUER_URI: http://localhost:8180/realms/smartcampus
+      KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/smartcampus/protocol/openid-connect/certs
+    ports:
+      - "8083:8083"            # Swagger UI: http://localhost:8083/swagger-ui.html
+    depends_on:
+      mysql:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+      keycloak:
+        condition: service_started
+
+  api-gateway:
+    build: ./api-gateway
+    container_name: sc-gateway
+    restart: on-failure
+    environment:
+      EUREKA_URL: http://eureka-server:8761/eureka/
+      KEYCLOAK_ISSUER_URI: http://localhost:8180/realms/smartcampus
+      KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/smartcampus/protocol/openid-connect/certs
+    ports:
+      - "8080:8080"            # single entry point: http://localhost:8080/api/residence/...
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+      keycloak:
+        condition: service_started
+
+  frontend:
+    build: ./frontend
+    container_name: sc-frontend
+    ports:
+      - "4200:80"              # Angular app: http://localhost:4200
+    depends_on:
+      - api-gateway
+
+volumes:
+  mysql-data:

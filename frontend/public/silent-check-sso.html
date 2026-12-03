@@ -1,0 +1,9 @@
+<!doctype html>
+<html>
+<body>
+<script>
+  // Used by keycloak-js to check an existing Keycloak session in a hidden iframe, without a full redirect.
+  parent.postMessage(location.href, location.origin);
+</script>
+</body>
+</html>

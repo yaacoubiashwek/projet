@@ -1,0 +1,73 @@
+{
+  "realm": "smartcampus",
+  "displayName": "SmartCampus",
+  "enabled": true,
+  "sslRequired": "none",
+  "registrationAllowed": false,
+  "accessTokenLifespan": 1800,
+  "roles": {
+    "realm": [
+      { "name": "STUDENT", "description": "Student living (or wanting to live) in the residence" },
+      { "name": "MANAGER", "description": "Residence manager: rooms, reservations, payments, maintenance" },
+      { "name": "ADMIN", "description": "Platform administrator" }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "smartcampus-client",
+      "name": "SmartCampus front-end / Postman",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": true,
+      "redirectUris": ["http://localhost:4200/*", "https://oauth.pstmn.io/v1/callback"],
+      "webOrigins": ["http://localhost:4200"],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:4200/*"
+      }
+    }
+  ],
+  "users": [
+    {
+      "username": "student1",
+      "enabled": true,
+      "email": "student1@smartcampus.test",
+      "emailVerified": true,
+      "firstName": "Sami",
+      "lastName": "Trabelsi",
+      "credentials": [{ "type": "password", "value": "student123", "temporary": false }],
+      "realmRoles": ["STUDENT"]
+    },
+    {
+      "username": "student2",
+      "enabled": true,
+      "email": "student2@smartcampus.test",
+      "emailVerified": true,
+      "firstName": "Amira",
+      "lastName": "Ben Salah",
+      "credentials": [{ "type": "password", "value": "student123", "temporary": false }],
+      "realmRoles": ["STUDENT"]
+    },
+    {
+      "username": "manager1",
+      "enabled": true,
+      "email": "manager1@smartcampus.test",
+      "emailVerified": true,
+      "firstName": "Karim",
+      "lastName": "Gharbi",
+      "credentials": [{ "type": "password", "value": "manager123", "temporary": false }],
+      "realmRoles": ["MANAGER"]
+    },
+    {
+      "username": "admin1",
+      "enabled": true,
+      "email": "admin1@smartcampus.test",
+      "emailVerified": true,
+      "firstName": "Leila",
+      "lastName": "Mansouri",
+      "credentials": [{ "type": "password", "value": "admin123", "temporary": false }],
+      "realmRoles": ["ADMIN"]
+    }
+  ]
+}

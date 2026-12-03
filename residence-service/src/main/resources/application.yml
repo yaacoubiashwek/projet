@@ -1,0 +1,94 @@
+server:
+  port: 8083
+
+spring:
+  application:
+    name: residence-service      # = Eureka service id, used by the gateway route lb://residence-service
+
+  # ---------- Database (each microservice owns its own schema) ----------
+  datasource:
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:residence_db}?createDatabaseIfNotExist=true&serverTimezone=UTC
+    username: ${DB_USER:root}
+    password: ${DB_PASSWORD:}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+
+  # ---------- RabbitMQ ----------
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER:guest}
+    password: ${RABBITMQ_PASSWORD:guest}
+
+  # ---------- Keycloak (OAuth2 resource server) ----------
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # Must match the "iss" claim of the tokens = the URL clients use to reach Keycloak.
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/smartcampus}
+          # Where to download the public keys (inside Docker: http://keycloak:8080/...).
+          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8180/realms/smartcampus/protocol/openid-connect/certs}
+
+  # ---------- OpenFeign + circuit breaker ----------
+  cloud:
+    openfeign:
+      circuitbreaker:
+        enabled: true
+      client:
+        config:
+          default:
+            connect-timeout: 2000
+            read-timeout: 3000
+
+# ---------- Service discovery ----------
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
+  instance:
+    prefer-ip-address: true
+
+# ---------- Observability (Actuator) ----------
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: always
+  info:
+    env:
+      enabled: true
+
+info:
+  app:
+    name: residence-service
+    description: SmartCampus - university residence management
+    version: 1.0.0
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: method
+
+# ---------- Business settings ----------
+residence:
+  demo-data: ${DEMO_DATA:true}
+  messaging:
+    exchange: smartcampus.residence.exchange
+    notifications-queue: residence.notifications.queue
+  payments:
+    due-day: 5
+  jobs:
+    daily-cron: "0 0 1 * * *"
+  student-check:
+    # Turn on when the team's user-service is registered in Eureka.
+    enabled: ${STUDENT_CHECK_ENABLED:false}
+    service-id: user-service

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!-- Aggregator only: lets you build every module with one "mvn clean verify" from the root.
+         Each module keeps its own Spring Boot parent so it can also be built (and dockerized) on its own. -->
+    <groupId>tn.esprit.smartcampus</groupId>
+    <artifactId>smartcampus-residence</artifactId>
+    <version>1.0.0</version>
+    <packaging>pom</packaging>
+    <name>SmartCampus - Residence module</name>
+
+    <modules>
+        <module>eureka-server</module>
+        <module>api-gateway</module>
+        <module>residence-service</module>
+    </modules>
+</project>
